@@ -1,0 +1,39 @@
+// 1. IMPORTACIÓN DE LAS DEPENDENCIAS PARA EL USO POSTERIOR:
+import 'dotenv/config'; // Hacemos accesible las variables de entorno ubicadas en .env (SERVIDOR).
+import express from 'express'; // Para crear el servidor backend (SERVIDOR).
+
+import cors from 'cors'; // Para que acepte peticiones del frontend
+
+
+// 2. IMPORTACIÓN DE LAS RUTAS DEL PROYECTO:
+// (Recuerda incluir siempre la extensión .js al importar tus propios archivos locales)
+import autenticarUsuarioRuta from './rutas/autenticarUsuarioRuta.js'; // Ruta encargada del inicio de sesión y generación de tokens JWT.
+import comuneros2025Ruta from './rutas/mostrarComuneros2025Ruta.js';
+import comuneroRuta from './rutas/comunero2025Ruta.js'; 
+
+
+const app = express(); // Instancia para que el servidor maneje rutas y peticiones HTTP (SERVIDOR).
+app.use(cors()); // Para que acepte peticiones del frontend
+const PORT = process.env.PORT || 4000; // Utilizará el puerto asignado por render ó el puerto local 4000 (SERVIDOR).
+
+
+// 3. MIDDLEWARES GLOBALES INDISPENSABLES:
+app.use(express.json()); // Permite al servidor entender e interpretar datos en formato JSON.
+
+
+// 4. VINCULACIÓN DE LAS RUTAS CON LA APLICACIÓN:
+// Añadimos prefijos específicos para mantener las rutas del backend organizadas y profesionales
+app.use('/api/auth', autenticarUsuarioRuta); // Endpoint de autenticación quedará expuesto en: http://localhost:4000/api/auth/login
+app.use('/api', comuneros2025Ruta); // Endpoints generales del proyecto (ej: http://localhost:4000/api/comuneros2025)
+
+app.use('/api', comuneroRuta);
+
+
+// Netamente configuración del servidor con puerto dinámico para render y un puerto específico local: (SERVIDOR).
+app.get('/', (req, res) => {
+	res.send('Servidor de la Comunidad 2026 Funcionando 🚀🖥');
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+	console.log(`Servidor de la Comunidad <<comunidad2026>> ejecutandose en el puerto ${PORT}`);
+});
