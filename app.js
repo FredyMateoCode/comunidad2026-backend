@@ -7,9 +7,15 @@ import cors from 'cors'; // Para que acepte peticiones del frontend
 
 // 2. IMPORTACIÓN DE LAS RUTAS DEL PROYECTO:
 // (Recuerda incluir siempre la extensión .js al importar tus propios archivos locales)
+//2.1. Rutas en Funcionamiento
 import autenticarUsuarioRuta from './rutas/autenticarUsuarioRuta.js'; // Ruta encargada del inicio de sesión y generación de tokens JWT.
-import comuneros2025Ruta from './rutas/mostrarComuneros2025Ruta.js';
-import comuneroRuta from './rutas/comunero2025Ruta.js'; 
+import comuneros2025Ruta from './rutas/mostrarComuneros2025Ruta.js'; //Ruta para mostrar todos los comuneros de comuneros2025
+import comuneroRuta from './rutas/comunero2025Ruta.js'; // Ruta para mostrar el perfil del comunero según comunero2025
+import comuneros2026Ruta from './rutas/mostrarComuneros2026Ruta.js'; //Ruta para mostrar todos los comuneros de comuneros2026 (datos principales)
+
+// 2.2. Rutas Nuevas para su comprobación
+import fichaComuneroRuta from './rutas/fichaComuneroRuta.js';//Ruta para ver le ficha completa del comunero
+
 
 
 const app = express(); // Instancia para que el servidor maneje rutas y peticiones HTTP (SERVIDOR).
@@ -23,11 +29,14 @@ app.use(express.json()); // Permite al servidor entender e interpretar datos en 
 
 // 4. VINCULACIÓN DE LAS RUTAS CON LA APLICACIÓN:
 // Añadimos prefijos específicos para mantener las rutas del backend organizadas y profesionales
+//4.1. Puntos de acceso enpoints funcionando
 app.use('/api/auth', autenticarUsuarioRuta); // Endpoint de autenticación quedará expuesto en: http://localhost:4000/api/auth/login
-app.use('/api', comuneros2025Ruta); // Endpoints generales del proyecto (ej: http://localhost:4000/api/comuneros2025)
+app.use('/api', comuneros2025Ruta); // muestra todos los comuneros de comuneros2025 (ej: http://localhost:4000/api/comuneros2025)
+app.use('/api', comuneroRuta); // Endpoints pide datos de un comunero por DNI (ej: http://localhost:4000/api/perfil)
+app.use('/api', comuneros2026Ruta); // muestra todos los comuneros de comuneros2026 (ej: http://localhost:4000/api/comuneros2026)
 
-app.use('/api', comuneroRuta);
-
+//4.2. Puntos de acceso enpoints nuevas para su comprobación
+app.use('/api', fichaComuneroRuta);//Endpoint para mostrar ficha del comunero (ej: http://localhost:4000/api/ficha/dni_com)
 
 // Netamente configuración del servidor con puerto dinámico para render y un puerto específico local: (SERVIDOR).
 app.get('/', (req, res) => {
