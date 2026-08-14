@@ -12,14 +12,26 @@ import autenticarUsuarioRuta from './rutas/autenticarUsuarioRuta.js'; // Ruta en
 import comuneros2025Ruta from './rutas/mostrarComuneros2025Ruta.js'; //Ruta para mostrar todos los comuneros de comuneros2025
 import comuneroRuta from './rutas/comunero2025Ruta.js'; // Ruta para mostrar el perfil del comunero según comunero2025
 import comuneros2026Ruta from './rutas/mostrarComuneros2026Ruta.js'; //Ruta para mostrar todos los comuneros de comuneros2026 (datos principales)
+import fichaComuneroRuta from './rutas/fichaComuneroRuta.js';//Ruta para ver le ficha completa del comunero
+import editarComunero2026Ruta from './rutas/editarComunero2026Ruta.js';//Ruta para mostrar datos del comunero antes de editar
+import mostrarCaseriosRuta from './rutas/mostrarCaseriosRuta.js';//Ruta para mostrar caseríos
+import mostrarUsufructos from './rutas/mostrarUsufructosRuta.js';//Ruta para mostrar usufructos
+import actualizarComuneroRuta from './rutas/actualizarComuneroRuta.js';//Ruta para actualizar comunero
+import crearComuneroRuta from './rutas/crearComuneroRuta.js';//Ruta para crear/insertar comunero
 
 // 2.2. Rutas Nuevas para su comprobación
-import fichaComuneroRuta from './rutas/fichaComuneroRuta.js';//Ruta para ver le ficha completa del comunero
-
-
+import estadoComuneroRuta from './rutas/estadoComuneroRuta.js';//Ruta para crear/insertar comunero
 
 const app = express(); // Instancia para que el servidor maneje rutas y peticiones HTTP (SERVIDOR).
-app.use(cors()); // Para que acepte peticiones del frontend
+// 👈 Coloca esta configuración ANTES de app.use('/api', ...)
+app.use(cors({
+  origin: '*', // Permite peticiones desde cualquier origen (React)
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true })); // Para que acepte peticiones del frontend
 const PORT = process.env.PORT || 4000; // Utilizará el puerto asignado por render ó el puerto local 4000 (SERVIDOR).
 
 
@@ -34,9 +46,15 @@ app.use('/api/auth', autenticarUsuarioRuta); // Endpoint de autenticación queda
 app.use('/api', comuneros2025Ruta); // muestra todos los comuneros de comuneros2025 (ej: http://localhost:4000/api/comuneros2025)
 app.use('/api', comuneroRuta); // Endpoints pide datos de un comunero por DNI (ej: http://localhost:4000/api/perfil)
 app.use('/api', comuneros2026Ruta); // muestra todos los comuneros de comuneros2026 (ej: http://localhost:4000/api/comuneros2026)
+app.use('/api', fichaComuneroRuta);//Endpoint para mostrar ficha del comunero (ej: http://localhost:4000/api/ficha/dni_com)
+app.use('/api', editarComunero2026Ruta);//Endpoint para mostrar/editar datos del comunero (ej: http://localhost:4000/api/editar/dni_com)
+app.use('/api', mostrarCaseriosRuta);//Endpoint para mostrar/editar datos del comunero (ej: http://localhost:4000/api/caserios)
+app.use('/api', mostrarUsufructos);//Endpoint para mostrar/editar datos del comunero (ej: http://localhost:4000/api/usufructos)
+app.use('/api', actualizarComuneroRuta);//Endpoint para actualizar comunero (ej: http://localhost:4000/api/actualizarComunero)
+app.use('/api', crearComuneroRuta);//Endpoint para crear comunero nuevo (ej: http://localhost:4000/api/crearComunero)
 
 //4.2. Puntos de acceso enpoints nuevas para su comprobación
-app.use('/api', fichaComuneroRuta);//Endpoint para mostrar ficha del comunero (ej: http://localhost:4000/api/ficha/dni_com)
+app.use('/api', estadoComuneroRuta);//Endpoint para modificar esatado del comunero (ej: http://localhost:4000/api/crearComunero)
 
 // Netamente configuración del servidor con puerto dinámico para render y un puerto específico local: (SERVIDOR).
 app.get('/', (req, res) => {

@@ -1,0 +1,220 @@
+import pool from '../configuracion/conexion.js';
+
+export const comuneroModel = {
+  actualizarComunero: async (datos) => {
+    const {
+      dni_com,
+      id_us,
+      datos_conyuge,
+      lista_hijos,
+      lista_cargos,
+      lista_antepasados,
+      ...camposComunero
+    } = datos;
+
+    // 🛑 1. PARSEO OBLIGATORIO DE JSONS
+    const conyuge = typeof datos_conyuge === 'string' 
+      ? JSON.parse(datos_conyuge || '{}') 
+      : (datos_conyuge || {});
+
+    let hijos = typeof lista_hijos === 'string' 
+      ? JSON.parse(lista_hijos || '[]') 
+      : (lista_hijos || []);
+
+    let cargos = typeof lista_cargos === 'string' 
+      ? JSON.parse(lista_cargos || '[]') 
+      : (lista_cargos || []);
+
+    let antepasados = typeof lista_antepasados === 'string' 
+      ? JSON.parse(lista_antepasados || '[]') 
+      : (lista_antepasados || []);
+
+    const connection = await pool.getConnection();
+
+    try {
+      await connection.beginTransaction();
+
+      // 1. Obtener estado anterior del comunero para Auditoría
+      const [filasAnt] = await connection.query('SELECT * FROM comuneros2026 WHERE dni_com = ?', [dni_com]);
+      if (filasAnt.length === 0) throw new Error('El comunero no existe.');
+      const datosAnteriores = filasAnt[0];
+
+      // 2. LISTA BLANCA DE COLUMNAS EN TU TABLA (Solo agregamos 'id_usu' como string)
+      const camposValidosComunero = [
+        'dni_com', 
+        'num_carne_com',
+        'nombres_com', 
+        'ap_paterno_com', 
+        'ap_materno_com',
+        'fecha_nac_com', 
+        'celular_com', 
+        'domicilio_com',
+        'est_civil_com', 
+        'id_caserio_com', 
+        'id_condicion_com', 
+        'condicion_com', 
+        'foto_com', 
+        'genero_com', 
+        'g_instruccion_com', 
+        'ocupacion_com',
+        'anio_ingreso_com', 
+        'lugar_nacimiento_com',
+        'reempadronamiento_com',
+        'estado_com',
+        'id_usu' // 👈 UNICO CAMBIO: Permite que el ID de Usufructo se incluya en el UPDATE
+      ];
+
+      const asignaciones = [];
+      const valores = [];
+      const datosNuevosObj = {};
+
+      Object.keys(camposComunero).forEach((key) => {
+        if (
+          camposValidosComunero.includes(key) &&
+          camposComunero[key] !== undefined &&
+          camposComunero[key] !== null
+        ) {
+          let valor = camposComunero[key];
+
+          if (typeof valor === 'string' && valor.includes('T') && valor.includes('Z')) {
+            valor = valor.split('T')[0];
+          }
+
+          asignaciones.push(`${key} = ?`);
+          valores.push(valor);
+          datosNuevosObj[key] = valor;
+        }
+      });
+
+      // Ejecutar UPDATE en comuneros2026
+      if (asignaciones.length > 0) {
+        valores.push(dni_com);
+        await connection.query(
+          `UPDATE comuneros2026 SET ${asignaciones.join(', ')} WHERE dni_com = ?`,
+          valores
+        );
+      }
+
+      // 3. Procesar CÓNYUGE
+      // 3. Procesar CÓNYUGE
+      if (conyuge && (conyuge.dni || conyuge.dni_con || conyuge.dni_conyuge)) {
+        const dniConyugeVal = conyuge.dni || conyuge.dni_con || conyuge.dni_conyuge;
+        const nombresVal = conyuge.nombre || conyuge.nombres || conyuge.nombres_con || '';
+        const apPaternoVal = conyuge.ap_paterno || conyuge.ap_paterno_con || '';
+        const apMaternoVal = conyuge.ap_materno || conyuge.ap_materno_con || '';
+        const celularVal = conyuge.celular || conyuge.celular_con || '';
+
+        // Eliminamos el cónyuge anterior vinculado a este comunero
+        await connection.query('DELETE FROM conyuges WHERE dni_com = ?', [dni_com]);
+
+        // Insertamos los datos frescos
+        await connection.query(`
+          INSERT INTO conyuges (dni_com, dni_con, nombres_con, ap_paterno_con, ap_materno_con, celular_con)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `, [
+          dni_com,
+          dniConyugeVal,
+          nombresVal,
+          apPaternoVal,
+          apMaternoVal,
+          celularVal
+        ]);
+      }
+
+      // 4. Procesar HIJOS
+      if (Array.isArray(hijos) && hijos.length > 0) {
+        await connection.query('DELETE FROM hijos WHERE dni_com = ?', [dni_com]);
+
+        const valoresHijos = hijos.map(hijo => {
+          let fechaHijo = hijo.fecha_nac_hijo || hijo.fecha_nac || hijo.fechanac || null;
+          if (typeof fechaHijo === 'string' && fechaHijo.includes('T')) {
+            fechaHijo = fechaHijo.split('T')[0];
+          }
+
+          const apellidos = hijo.apellidos_hijo || hijo.apellidos || hijo.apellido || '';
+          const nombres = hijo.nombres_hijo || hijo.nombres || hijo.nombre || '';
+          const dniHijo = hijo.dni_hijo || hijo.dni || null;
+
+          return [apellidos, nombres, fechaHijo, dniHijo, dni_com];
+        });
+
+        const hijosValidos = valoresHijos.filter(h => h[0] !== '' || h[1] !== '');
+
+        if (hijosValidos.length > 0) {
+          await connection.query(
+            'INSERT INTO hijos (apellidos_hijo, nombres_hijo, fecha_nac_hijo, dni_hijo, dni_com) VALUES ?',
+            [hijosValidos]
+          );
+        }
+      }
+
+      // 5. Procesar CARGOS
+      if (Array.isArray(cargos) && cargos.length > 0) {
+        await connection.query('DELETE FROM cargos WHERE dni_com = ?', [dni_com]);
+
+        const valoresCargos = cargos.map(cargo => {
+          const nombreCargo = cargo.nombre_cargo || cargo.cargo || cargo.nombre || '';
+          const anioCargo = cargo.anio_cargo || cargo.anio || cargo.periodo || new Date().getFullYear();
+          return [nombreCargo, anioCargo, dni_com];
+        });
+
+        const cargosValidos = valoresCargos.filter(c => c[0] !== '');
+
+        if (cargosValidos.length > 0) {
+          await connection.query(
+            'INSERT INTO cargos (nombre_cargo, anio_cargo, dni_com) VALUES ?',
+            [cargosValidos]
+          );
+        }
+      }
+
+      // 6. Procesar ANTEPASADOS
+      // 6. Procesar ANTEPASADOS
+      if (Array.isArray(antepasados) && antepasados.length > 0) {
+        // Eliminamos antepasados anteriores para evitar duplicados
+        await connection.query('DELETE FROM antepasados WHERE dni_com = ?', [dni_com]);
+
+        const valoresAntepasados = antepasados.map(ant => {
+          const apellidos = ant.apellidos_ant || ant.apellidos || '';
+          // Agregamos ant.nombre para mapear lo que envía el frontend
+          const nombres = ant.nombres_ant || ant.nombres || ant.nombre || ''; 
+          const tipo = ant.tipo_ant || ant.tipo || ant.parentesco || '';
+          const vive = ant.vive_ant !== undefined ? ant.vive_ant : (ant.vive !== undefined ? ant.vive : 1);
+
+          return [apellidos, nombres, tipo, vive, dni_com];
+        });
+
+        // Filtramos registros vacíos
+        const antepasadosValidos = valoresAntepasados.filter(a => a[0] !== '' || a[1] !== '');
+
+        if (antepasadosValidos.length > 0) {
+          await connection.query(
+            'INSERT INTO antepasados (apellidos_ant, nombres_ant, tipo_ant, vive_ant, dni_com) VALUES ?',
+            [antepasadosValidos] // Matriz envuelta correctamente
+          );
+        }
+      }
+
+      // 7. Registrar AUDITORÍA
+      await connection.query(`
+        INSERT INTO historial_cambios (dni_com, tipo_operacion, datos_anteriores, datos_nuevos, id_us)
+        VALUES (?, ?, ?, ?, ?)
+      `, [
+        dni_com,
+        'ACTUALIZAR_COMUNERO',
+        JSON.stringify(datosAnteriores),
+        JSON.stringify(datosNuevosObj),
+        id_us || null
+      ]);
+
+      await connection.commit();
+      return { status: 'success', message: 'Ficha del comunero actualizada correctamente' };
+
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+};
