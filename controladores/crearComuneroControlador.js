@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { supabase } from '../configuracion/supabaseClient.js'; // Ajusta la ruta a tu cliente de Supabase
+import { supabase } from '../configuracion/supabaseClient.js';
 import { crearComuneroModelo } from '../modelos/crearComuneroModelo.js';
 
 export const crearComuneroControlador = async (req, res) => {
@@ -43,9 +43,12 @@ export const crearComuneroControlador = async (req, res) => {
     // ─────────────────────────────────────────────────────────────────
     if (req.file && dniComunero) {
       const nombreFoto = `${dniComunero}.jpg`;
+      const esProduccion = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
 
-      if (process.env.NODE_ENV === 'production') {
+      if (esProduccion) {
         // PRODUCCIÓN (Render -> Supabase Storage)
+        console.log(`☁️ Subiendo foto ${nombreFoto} a Supabase...`);
+
         const { error: errorSupabase } = await supabase.storage
           .from('comunidad')
           .upload(nombreFoto, req.file.buffer, {
@@ -60,10 +63,14 @@ export const crearComuneroControlador = async (req, res) => {
         }
       } else {
         // DESARROLLO (Local -> Carpeta de Assets)
-        const rutaDestino = path.join(process.cwd(), '../frontend/src/assets/imagenes/fotos', nombreFoto);
-        
-        fs.writeFileSync(rutaDestino, req.file.buffer);
-        console.log(`✅ Foto ${nombreFoto} guardada localmente en assets.`);
+        try {
+          const rutaDestino = path.join(process.cwd(), '../frontend/src/assets/imagenes/fotos', nombreFoto);
+          
+          fs.writeFileSync(rutaDestino, req.file.buffer);
+          console.log(`✅ Foto ${nombreFoto} guardada localmente en assets.`);
+        } catch (errLocal) {
+          console.error("⚠️ Error al guardar foto local:", errLocal.message);
+        }
       }
     }
     // ─────────────────────────────────────────────────────────────────
@@ -91,15 +98,15 @@ export const crearComuneroControlador = async (req, res) => {
       estado_com: obtenerCampo('estado_com', 'estado') ?? 1,
       id_us: obtenerCampo('id_us', 'id_usuario', 'idUsuario', 'userId'),
 
-      // En la BD no alteramos nada, el Payload mantiene el formato
-      foto: req.file ? `${dniComunero}.jpg` : (obtenerCampo('foto') || null),
-
       // Parseo y captura de las pestañas (Tabs)
       datos_conyuge: parsearJSON('datos_conyuge', {}),
       lista_hijos: parsearJSON('lista_hijos', []),
       lista_cargos: parsearJSON('lista_cargos', []),
       lista_antepasados: parsearJSON('lista_antepasados', [])
     };
+
+    // Limpiamos la propiedad foto ya que no existe esa columna en MySQL
+    delete datosPayload.foto;
 
     console.log("📦 Payload completo y parseado a enviar a la BD:", datosPayload);
 
