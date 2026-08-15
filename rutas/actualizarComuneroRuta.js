@@ -2,7 +2,7 @@
 import express from 'express';
 import verificarRol from '../middlewares/autorizacion.js';
 import { actualizarComunero } from '../controladores/actualizarComuneroControlador.js';
-import { uploadFotoComunero } from '../middlewares/uploadMiddleware.js';
+import { uploadFotoComunero } from '../middlewares/uploadCrearComuneroMiddleware.js';
 
 const routerActualizarComunero = express.Router();
 
