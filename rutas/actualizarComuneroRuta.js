@@ -2,7 +2,7 @@
 import express from 'express';
 import verificarRol from '../middlewares/autorizacion.js';
 import { actualizarComunero } from '../controladores/actualizarComuneroControlador.js';
-import { uploadFotoComunero } from '../middlewares/uploadCrearComuneroMiddleware.js';
+import { uploadFotoCrearComunero } from '../middlewares/uploadCrearComuneroMiddleware.js';
 
 const routerActualizarComunero = express.Router();
 
@@ -11,7 +11,7 @@ const routerActualizarComunero = express.Router();
 routerActualizarComunero.put(
   '/actualizarComunero/:dni', 
   verificarRol([1, 2, 4, 8]), 
-  uploadFotoComunero.single('foto'), 
+  uploadFotoCrearComunero.single('foto'), 
   actualizarComunero
 );
 
