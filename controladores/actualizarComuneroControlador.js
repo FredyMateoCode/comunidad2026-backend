@@ -7,14 +7,13 @@ export const actualizarComunero = async (req, res) => {
   try {
     const archivoImagen = req.file;
 
-    // 1. Unificamos req.params (DNI de la URL) y req.body
+    // 1. Unificamos req.params y req.body
     const datosUnificados = {
       ...req.body,
-      ...req.params, // Captura el parámetro :dni de la ruta
+      ...req.params,
       id_us: req.usuario?.id_usu || req.body.id_us
     };
 
-    // Obtenemos el DNI que viene de la URL o del body
     const dniComunero = datosUnificados.dni || datosUnificados.dni_com;
 
     // 2. Validación básica
@@ -31,40 +30,47 @@ export const actualizarComunero = async (req, res) => {
     if (archivoImagen) {
       const nombreFoto = `${dniComunero}.jpg`;
 
-      if (process.env.NODE_ENV === 'production') {
+      // Se verifica si está en producción (por NODE_ENV o la variable automática RENDER)
+      const esProduccion = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+
+      if (esProduccion) {
         // PRODUCCIÓN (Render -> Supabase Storage)
-        const { error: errorSupabase } = await supabase.storage
+        console.log(`☁️ Subiendo foto ${nombreFoto} a Supabase Storage...`);
+
+        const { data: dataSupabase, error: errorSupabase } = await supabase.storage
           .from('comunidad')
           .upload(nombreFoto, archivoImagen.buffer, {
             contentType: archivoImagen.mimetype || 'image/jpeg',
-            upsert: true // Reemplaza la foto existente si ya hay una
+            upsert: true // Reemplaza la foto si ya existe
           });
 
         if (errorSupabase) {
-          console.error("❌ Error actualizando foto en Supabase:", errorSupabase.message);
-        } else {
-          console.log(`✅ Foto ${nombreFoto} actualizada en Supabase exitosamente.`);
+          console.error("❌ ERROR CRÍTICO DE SUPABASE:", errorSupabase);
+          return res.status(500).json({
+            ok: false,
+            mensaje: 'Error al subir la foto a Supabase Storage',
+            error: errorSupabase.message
+          });
         }
+
+        console.log(`✅ Foto ${nombreFoto} actualizada en Supabase exitosamente.`);
+
       } else {
-        // DESARROLLO (Local -> Carpeta de Assets)
+        // DESARROLLO (Local -> Assets)
         const rutaDestino = path.join(process.cwd(), '../frontend/src/assets/imagenes/fotos', nombreFoto);
-        
         fs.writeFileSync(rutaDestino, archivoImagen.buffer);
         console.log(`✅ Foto ${nombreFoto} sobrescrita localmente en assets.`);
       }
 
-      // Seteamos el nombre de la foto para el payload
       datosUnificados.foto = nombreFoto;
     }
     // ─────────────────────────────────────────────────────────────────
 
-    // Nos aseguramos de eliminar la propiedad suelta 'dni_conyuge' si se coló
     delete datosUnificados.dni_conyuge;
 
     // 3. Ejecución en el modelo
     const comuneroActualizado = await comuneroModel.actualizarComunero(datosUnificados);
 
-    // Respuesta exitosa
     return res.status(200).json({
       ok: true,
       mensaje: 'Comunero actualizado correctamente',
