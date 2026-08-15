@@ -1,24 +1,8 @@
 import multer from 'multer';
 import path from 'path';
-import fs from 'fs';
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = path.join(process.cwd(), '../frontend/src/assets/imagenes/fotos');
-
-    // Si la carpeta no existe, la crea
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-
-    cb(null, dir);
-  },
-  filename: (req, file, cb) => {
-    // Si viene el DNI lo usa, si no, usa la fecha actual para no fallar
-    const dni = req.body?.dni_com || Date.now();
-    cb(null, `${dni}.jpg`);
-  }
-});
+// Almacenamiento en memoria para que el controlador reciba req.file.buffer
+const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
   const tiposPermitidos = /jpeg|jpg|png|webp/;

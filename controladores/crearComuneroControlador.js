@@ -1,10 +1,13 @@
+import fs from 'fs';
+import path from 'path';
+import { supabase } from '../configuracion/supabaseClient.js'; // Ajusta la ruta a tu cliente de Supabase
 import { crearComuneroModelo } from '../modelos/crearComuneroModelo.js';
 
 export const crearComuneroControlador = async (req, res) => {
   try {
     console.log("📥 Body recibido:", req.body);
     if (req.file) {
-      console.log("📸 Archivo/Foto recibida:", req.file.filename || req.file.originalname);
+      console.log("📸 Archivo/Foto recibida:", req.file.originalname);
     }
 
     const b = req.body;
@@ -32,9 +35,42 @@ export const crearComuneroControlador = async (req, res) => {
       }
     };
 
+    // Extraer DNI antes para renombrar la foto correctamente
+    const dniComunero = obtenerCampo('dni_com', 'dni', 'dniCom');
+
+    // ─────────────────────────────────────────────────────────────────
+    // 🟢 GESTIÓN DINÁMICA DE FOTO SEGÚN ENTORNO
+    // ─────────────────────────────────────────────────────────────────
+    if (req.file && dniComunero) {
+      const nombreFoto = `${dniComunero}.jpg`;
+
+      if (process.env.NODE_ENV === 'production') {
+        // PRODUCCIÓN (Render -> Supabase Storage)
+        const { error: errorSupabase } = await supabase.storage
+          .from('comunidad')
+          .upload(nombreFoto, req.file.buffer, {
+            contentType: req.file.mimetype || 'image/jpeg',
+            upsert: true // Reemplaza la foto si ya existe
+          });
+
+        if (errorSupabase) {
+          console.error("❌ Error al subir foto a Supabase:", errorSupabase.message);
+        } else {
+          console.log(`✅ Foto ${nombreFoto} subida a Supabase exitosamente.`);
+        }
+      } else {
+        // DESARROLLO (Local -> Carpeta de Assets)
+        const rutaDestino = path.join(process.cwd(), '../frontend/src/assets/imagenes/fotos', nombreFoto);
+        
+        fs.writeFileSync(rutaDestino, req.file.buffer);
+        console.log(`✅ Foto ${nombreFoto} guardada localmente en assets.`);
+      }
+    }
+    // ─────────────────────────────────────────────────────────────────
+
     const datosPayload = {
       // Datos Generales
-      dni_com: obtenerCampo('dni_com', 'dni', 'dniCom'),
+      dni_com: dniComunero,
       nombres_com: obtenerCampo('nombres_com', 'nombres', 'nombresCom'),
       ap_paterno_com: obtenerCampo('ap_paterno_com', 'ap_paterno', 'apPaterno', 'paterno'),
       ap_materno_com: obtenerCampo('ap_materno_com', 'ap_materno', 'apMaterno', 'materno'),
@@ -46,7 +82,6 @@ export const crearComuneroControlador = async (req, res) => {
       anio_ingreso_com: obtenerCampo('anio_ingreso_com', 'anio_ingreso', 'anioIngreso'),
       lugar_nacimiento_com: obtenerCampo('lugar_nacimiento_com', 'lugar_nacimiento', 'lugarNacimiento'),
       
-      // 🟢 FIX REAL: Ponemos 'est_civil_com' PRIMERO para que evalúe el campo actualizado antes que el heredado
       est_civil_com: obtenerCampo('est_civil_com', 'estado_civil_com', 'est_civil', 'estadoCivil', 'estado_civil'),
       
       g_instruccion_com: obtenerCampo('g_instruccion_com', 'g_instruccion', 'gradoInstruccion', 'grado_instruccion'),
@@ -56,8 +91,8 @@ export const crearComuneroControlador = async (req, res) => {
       estado_com: obtenerCampo('estado_com', 'estado') ?? 1,
       id_us: obtenerCampo('id_us', 'id_usuario', 'idUsuario', 'userId'),
 
-      // Foto subida mediante Multer (si existe)
-      foto: req.file ? req.file.filename : (obtenerCampo('foto') || null),
+      // En la BD no alteramos nada, el Payload mantiene el formato
+      foto: req.file ? `${dniComunero}.jpg` : (obtenerCampo('foto') || null),
 
       // Parseo y captura de las pestañas (Tabs)
       datos_conyuge: parsearJSON('datos_conyuge', {}),
