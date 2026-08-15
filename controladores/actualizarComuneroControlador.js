@@ -7,7 +7,7 @@ export const actualizarComunero = async (req, res) => {
   try {
     const archivoImagen = req.file;
 
-    // 1. Unificamos req.params y req.body
+    // 1. Capturamos los datos enviados
     const datosUnificados = {
       ...req.body,
       ...req.params,
@@ -16,7 +16,6 @@ export const actualizarComunero = async (req, res) => {
 
     const dniComunero = datosUnificados.dni || datosUnificados.dni_com;
 
-    // 2. Validación básica
     if (!dniComunero) {
       return res.status(400).json({ 
         ok: false, 
@@ -25,61 +24,66 @@ export const actualizarComunero = async (req, res) => {
     }
 
     // ─────────────────────────────────────────────────────────────────
-    // 🟢 GESTIÓN DINÁMICA DE FOTO SEGÚN ENTORNO
+    // 🟢 SUBIDA FÍSICA DE LA FOTO (Solo si enviaron un archivo)
     // ─────────────────────────────────────────────────────────────────
-    if (archivoImagen) {
+    if (archivoImagen && archivoImagen.buffer) {
       const nombreFoto = `${dniComunero}.jpg`;
-
-      // Se verifica si está en producción (por NODE_ENV o la variable automática RENDER)
       const esProduccion = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
 
       if (esProduccion) {
-        // PRODUCCIÓN (Render -> Supabase Storage)
-        console.log(`☁️ Subiendo foto ${nombreFoto} a Supabase Storage...`);
+        // PRODUCCIÓN: Guardar en Supabase Storage
+        console.log(`☁️ Subiendo foto ${nombreFoto} a Supabase...`);
 
-        const { data: dataSupabase, error: errorSupabase } = await supabase.storage
+        const { error: errorSupabase } = await supabase.storage
           .from('comunidad')
           .upload(nombreFoto, archivoImagen.buffer, {
             contentType: archivoImagen.mimetype || 'image/jpeg',
-            upsert: true // Reemplaza la foto si ya existe
+            upsert: true
           });
 
         if (errorSupabase) {
-          console.error("❌ ERROR CRÍTICO DE SUPABASE:", errorSupabase);
+          console.error("❌ Error en Supabase:", errorSupabase.message);
           return res.status(500).json({
             ok: false,
             mensaje: 'Error al subir la foto a Supabase Storage',
             error: errorSupabase.message
           });
         }
-
-        console.log(`✅ Foto ${nombreFoto} actualizada en Supabase exitosamente.`);
+        console.log(`✅ Foto ${nombreFoto} subida a Supabase exitosamente.`);
 
       } else {
-        // DESARROLLO (Local -> Assets)
-        const rutaDestino = path.join(process.cwd(), '../frontend/src/assets/imagenes/fotos', nombreFoto);
-        fs.writeFileSync(rutaDestino, archivoImagen.buffer);
-        console.log(`✅ Foto ${nombreFoto} sobrescrita localmente en assets.`);
-      }
+        // DESARROLLO: Guardar en carpeta física local
+        try {
+          const carpetaFotos = path.join(process.cwd(), '../frontend/src/assets/imagenes/fotos');
 
-      datosUnificados.foto = nombreFoto;
+          if (!fs.existsSync(carpetaFotos)) {
+            fs.mkdirSync(carpetaFotos, { recursive: true });
+          }
+
+          fs.writeFileSync(path.join(carpetaFotos, nombreFoto), archivoImagen.buffer);
+          console.log(`✅ Foto ${nombreFoto} guardada en assets local.`);
+
+        } catch (errFotoLocal) {
+          console.error("⚠️ Error guardando archivo local:", errFotoLocal.message);
+        }
+      }
     }
     // ─────────────────────────────────────────────────────────────────
 
+    // Limpieza de campos extras antes de pasar a MySQL
     delete datosUnificados.dni_conyuge;
 
-    // 3. Ejecución en el modelo
+    // 2. Actualización directa de los datos en MySQL
     const comuneroActualizado = await comuneroModel.actualizarComunero(datosUnificados);
 
     return res.status(200).json({
       ok: true,
       mensaje: 'Comunero actualizado correctamente',
-      data: comuneroActualizado,
-      imagenRecibida: archivoImagen ? `${dniComunero}.jpg` : null
+      data: comuneroActualizado
     });
 
   } catch (error) {
-    console.error('Error en actualizarComunero:', error);
+    console.error('❌ Error en actualizarComunero:', error);
     return res.status(500).json({
       ok: false,
       mensaje: 'Error interno del servidor al actualizar el comunero',
