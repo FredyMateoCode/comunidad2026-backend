@@ -18,9 +18,11 @@ import mostrarCaseriosRuta from './rutas/mostrarCaseriosRuta.js';//Ruta para mos
 import mostrarUsufructos from './rutas/mostrarUsufructosRuta.js';//Ruta para mostrar usufructos
 import actualizarComuneroRuta from './rutas/actualizarComuneroRuta.js';//Ruta para actualizar comunero
 import crearComuneroRuta from './rutas/crearComuneroRuta.js';//Ruta para crear/insertar comunero
+import estadoComuneroRuta from './rutas/estadoComuneroRuta.js';//Ruta para act/des comunero
+import mostrarUsuariosRuta from './rutas/mostrarUsuariosRuta.js';//Ruta para mostrar usuarios
 
 // 2.2. Rutas Nuevas para su comprobación
-import estadoComuneroRuta from './rutas/estadoComuneroRuta.js';//Ruta para crear/insertar comunero
+import dashboardRuta from './rutas/dashboardRuta.js';//Ruta para dashboard
 
 const app = express(); // Instancia para que el servidor maneje rutas y peticiones HTTP (SERVIDOR).
 // 👈 Coloca esta configuración ANTES de app.use('/api', ...)
@@ -52,9 +54,11 @@ app.use('/api', mostrarCaseriosRuta);//Endpoint para mostrar/editar datos del co
 app.use('/api', mostrarUsufructos);//Endpoint para mostrar/editar datos del comunero (ej: http://localhost:4000/api/usufructos)
 app.use('/api', actualizarComuneroRuta);//Endpoint para actualizar comunero (ej: http://localhost:4000/api/actualizarComunero)
 app.use('/api', crearComuneroRuta);//Endpoint para crear comunero nuevo (ej: http://localhost:4000/api/crearComunero)
+app.use('/api', estadoComuneroRuta);//Endpoint para act/des comunero (ej: http://localhost:4000/api/estadoComunero)
+app.use('/api', mostrarUsuariosRuta);//Endpoint para mostrar usuarios (ej: http://localhost:4000/api/usuarios)
 
 //4.2. Puntos de acceso enpoints nuevas para su comprobación
-app.use('/api', estadoComuneroRuta);//Endpoint para modificar esatado del comunero (ej: http://localhost:4000/api/crearComunero)
+app.use('/api', dashboardRuta);//Endpoint para dashboard (ej: http://localhost:4000/api/dashboard)
 
 // Netamente configuración del servidor con puerto dinámico para render y un puerto específico local: (SERVIDOR).
 app.get('/', (req, res) => {
