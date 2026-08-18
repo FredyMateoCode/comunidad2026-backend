@@ -9,6 +9,7 @@ export const obtenerUsuarioPorNombre = async (usuario) => {
             u.usuario_us, 
             u.password_us,
             u.id_rol, 
+            u.estado_us,
             r.nombre_rol AS rol_nombre 
         FROM usuarios u
         INNER JOIN roles r ON u.id_rol = r.id_rol
@@ -16,7 +17,6 @@ export const obtenerUsuarioPorNombre = async (usuario) => {
     `;
 
     try {
-        // Ejecuta la consulta usando promesas de forma directa
         const [results] = await pool.query(consulta, [usuario]);
         return results[0]; 
     } catch (error) {

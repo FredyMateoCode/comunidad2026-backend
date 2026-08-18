@@ -20,9 +20,11 @@ import actualizarComuneroRuta from './rutas/actualizarComuneroRuta.js';//Ruta pa
 import crearComuneroRuta from './rutas/crearComuneroRuta.js';//Ruta para crear/insertar comunero
 import estadoComuneroRuta from './rutas/estadoComuneroRuta.js';//Ruta para act/des comunero
 import mostrarUsuariosRuta from './rutas/mostrarUsuariosRuta.js';//Ruta para mostrar usuarios
+import dashboardRuta from './rutas/dashboardRuta.js';//Ruta para dashboard
+import crearUsuarioRuta from './rutas/crearUsuarioRuta.js';//Ruta para crear un nuevo usuario
 
 // 2.2. Rutas Nuevas para su comprobación
-import dashboardRuta from './rutas/dashboardRuta.js';//Ruta para dashboard
+import actualizarUsuarioRuta from './rutas/actualizarUsuarioRuta.js';//Ruta para actualizar un nuevo usuario
 
 const app = express(); // Instancia para que el servidor maneje rutas y peticiones HTTP (SERVIDOR).
 // 👈 Coloca esta configuración ANTES de app.use('/api', ...)
@@ -56,9 +58,11 @@ app.use('/api', actualizarComuneroRuta);//Endpoint para actualizar comunero (ej:
 app.use('/api', crearComuneroRuta);//Endpoint para crear comunero nuevo (ej: http://localhost:4000/api/crearComunero)
 app.use('/api', estadoComuneroRuta);//Endpoint para act/des comunero (ej: http://localhost:4000/api/estadoComunero)
 app.use('/api', mostrarUsuariosRuta);//Endpoint para mostrar usuarios (ej: http://localhost:4000/api/usuarios)
+app.use('/api', dashboardRuta);//Endpoint para dashboard (ej: http://localhost:4000/api/dashboard)
+app.use('/api', crearUsuarioRuta);//Endpoint para crear usuario (ej: http://localhost:4000/api/crearUsuario)
 
 //4.2. Puntos de acceso enpoints nuevas para su comprobación
-app.use('/api', dashboardRuta);//Endpoint para dashboard (ej: http://localhost:4000/api/dashboard)
+app.use('/api', actualizarUsuarioRuta);//Endpoint para actualizar usuario (ej: http://localhost:4000/api/actualizarUsuario)
 
 // Netamente configuración del servidor con puerto dinámico para render y un puerto específico local: (SERVIDOR).
 app.get('/', (req, res) => {

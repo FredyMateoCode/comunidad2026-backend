@@ -17,6 +17,7 @@ export const mostrarUsuarios = async () => {
               u.estado_us
             FROM usuarios u
             INNER JOIN roles r ON u.id_rol = r.id_rol
+            WHERE u.id_rol <> 8
             ORDER BY u.id_us ASC;` 
         );
         

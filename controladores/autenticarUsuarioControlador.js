@@ -15,14 +15,21 @@ export const verificarCredenciales = async (req, res) => {
             return res.status(401).json({ message: 'Usuario o contraseña incorrectos.' });
         }
 
-        // 2. Comparamos la contraseña recibida con el hash de la base de datos
+        // 🔴 2. Verificación de estado activo (Bloquea el acceso si esta inactivo)
+        if (validarUsuario.estado_us !== 1) {
+            return res.status(403).json({ 
+                message: 'Tu cuenta se encuentra desactivada. Contacta al administrador.' 
+            });
+        }
+
+        // 3. Comparamos la contraseña recibida con el hash de la base de datos
         const passwordMatch = await bcrypt.compare(password, validarUsuario.password_us);
 
         if (!passwordMatch) {
             return res.status(401).json({ message: 'Usuario o contraseña incorrectos.' });
         }
 
-        // 3. Generamos el token JWT incluyendo el nombre de rol obtenido con el INNER JOIN
+        // 4. Generamos el token JWT incluyendo el nombre de rol obtenido con el INNER JOIN
         const token = jwt.sign(
             { 
                 id: validarUsuario.id_us, 
@@ -34,7 +41,7 @@ export const verificarCredenciales = async (req, res) => {
             { expiresIn: '2h' } // El token vencerá en 2 horas
         );
 
-        // 4. Enviamos la respuesta exitosa al cliente junto con su token y su rol
+        // 5. Enviamos la respuesta exitosa al cliente junto con su token y su rol
         res.status(200).json({ 
             message: 'Inicio de sesión exitoso.', 
             token, 
