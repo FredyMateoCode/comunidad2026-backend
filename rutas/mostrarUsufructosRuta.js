@@ -12,7 +12,7 @@ import { obtenerUsufructos } from '../controladores/mostrarUsufructosControlador
 /* Definimos una ruta de tipo GET que obtiene los datos desde la DB
    • Añadimos el middleware 'verificarRol' para proteger la ruta
    • Permitimos el acceso según los roles del sistema (1 administrador, 2 fiscal, 4 digitador/operador) */
-rutaUsufructos.get('/usufructos', verificarRol([1, 2, 4]), obtenerUsufructos);
+rutaUsufructos.get('/usufructos', verificarRol([1, 2, 4,7]), obtenerUsufructos);
 
 // 4. Exportamos el router (ruta) para poder acceder desde el archivo principal (app.js)
 export default rutaUsufructos;

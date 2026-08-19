@@ -12,7 +12,7 @@ import { mostrarComuneros2026 } from '../controladores/mostrarComuneros2026Contr
 /* Definimos una ruta de tipo GET que obtiene los datos desde la DB
    • Añadimos el middleware 'verificarRol' para proteger la ruta
    • Permitimos el acceso según los roles del sistema (1 administrador, 2 fiscal) */
-rutaComuneros2026.get('/comuneros2026', verificarRol([1,2,4]), mostrarComuneros2026);
+rutaComuneros2026.get('/comuneros2026', verificarRol([1,2,4,7]), mostrarComuneros2026);
 
 // 4. Exportamos el router (ruta) para poder acceder desde el archivo principal (app.js)
 export default rutaComuneros2026;

@@ -8,7 +8,7 @@ const routerCrearComunero = express.Router();
 // ✅ CORRECTO: Solo '/crearComunero' (sin '/api')
 routerCrearComunero.post(
   '/crearComunero', 
-  verificarRol([1, 2, 4, 8]), 
+  verificarRol([1, 2, 4, 7, 8]), 
   uploadFotoCrearComunero.single('foto'), 
   crearComuneroControlador
 );

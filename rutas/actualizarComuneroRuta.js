@@ -10,7 +10,7 @@ const routerActualizarComunero = express.Router();
 // Nota: 'foto' debe coincidir con el campo que envías en el FormData desde React
 routerActualizarComunero.put(
   '/actualizarComunero/:dni', 
-  verificarRol([1, 2, 4, 8]), 
+  verificarRol([1, 2, 4, 7, 8]), 
   uploadFotoCrearComunero.single('foto'), 
   actualizarComunero
 );

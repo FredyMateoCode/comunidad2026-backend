@@ -8,6 +8,6 @@ const routerFichaComunero = express.Router();
 /* Definimos la ruta GET para el perfil del comunero logueado
    • Protegido por el middleware pasándole el ID de rol numérico (3 = Comunero)
    • Si el administrador (1) también debe ver su propio perfil, puedes poner verificarRol([1, 3]) */
-routerFichaComunero.get('/ficha/:dni', verificarRol([1,2,4,8]), verMiFichaPersonal);
+routerFichaComunero.get('/ficha/:dni', verificarRol([1,2,4,7,8]), verMiFichaPersonal);
 
 export default routerFichaComunero;

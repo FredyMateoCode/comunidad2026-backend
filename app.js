@@ -24,9 +24,12 @@ import dashboardRuta from './rutas/dashboardRuta.js';//Ruta para dashboard
 import crearUsuarioRuta from './rutas/crearUsuarioRuta.js';//Ruta para crear un nuevo usuario
 import actualizarUsuarioRuta from './rutas/actualizarUsuarioRuta.js';//Ruta para actualizar un nuevo usuario
 import mostrarAsambleasRuta from './rutas/mostrarAsambleasRuta.js';//Ruta para mostrar asambleas.
+import mostrarFaenasRuta from './rutas/mostrarFaenasRuta.js';//Ruta para mostrar faenas.
+import crearUsufructosRuta from './rutas/crearUsufructoRuta.js';//Ruta para crear usufructo.
+import actualizarUsufructosRuta from './rutas/actualizarUsufructoRuta.js';//Ruta para actualizar usufructo.
 
 // 2.2. Rutas Nuevas para su comprobación
-import mostrarFaenasRuta from './rutas/mostrarFaenasRuta.js';//Ruta para mostrar faenas.
+import mostrarHistorialRuta from './rutas/mostrarHistorialRuta.js';//Ruta para mostrar HIstorial.
 
 const app = express(); // Instancia para que el servidor maneje rutas y peticiones HTTP (SERVIDOR).
 // 👈 Coloca esta configuración ANTES de app.use('/api', ...)
@@ -64,9 +67,12 @@ app.use('/api', dashboardRuta);//Endpoint para dashboard (ej: http://localhost:4
 app.use('/api', crearUsuarioRuta);//Endpoint para crear usuario (ej: http://localhost:4000/api/crearUsuario)
 app.use('/api', actualizarUsuarioRuta);//Endpoint para actualizar usuario (ej: http://localhost:4000/api/actualizarUsuario)
 app.use('/api', mostrarAsambleasRuta);//Endpoint para mostrar asamblea (ej: http://localhost:4000/api/asambleas)
+app.use('/api', mostrarFaenasRuta);//Endpoint para mostrar asamblea (ej: http://localhost:4000/api/faenas)
+app.use('/api', crearUsufructosRuta);//Endpoint para crear usufructos (ej: http://localhost:4000/api/crearUsufructo)
+app.use('/api', actualizarUsufructosRuta);//Endpoint para actualizar usufructos (ej: http://localhost:4000/api/actualizarUsufructo)
 
 //4.2. Puntos de acceso enpoints nuevas para su comprobación
-app.use('/api', mostrarFaenasRuta);//Endpoint para mostrar asamblea (ej: http://localhost:4000/api/faenas)
+app.use('/api', mostrarHistorialRuta);//Endpoint para mostrar Historial(ej: http://localhost:4000/api/mostrarHIstorial)
 
 // Netamente configuración del servidor con puerto dinámico para render y un puerto específico local: (SERVIDOR).
 app.get('/', (req, res) => {
