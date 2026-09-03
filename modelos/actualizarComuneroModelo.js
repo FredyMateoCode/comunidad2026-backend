@@ -39,7 +39,7 @@ export const comuneroModel = {
       if (filasAnt.length === 0) throw new Error('El comunero no existe.');
       const datosAnteriores = filasAnt[0];
 
-      // 2. LISTA BLANCA DE COLUMNAS EN TU TABLA (Solo agregamos 'id_usu' como string)
+      // 2. LISTA BLANCA DE COLUMNAS EN TU TABLA
       const camposValidosComunero = [
         'dni_com', 
         'num_carne_com',
@@ -61,7 +61,7 @@ export const comuneroModel = {
         'lugar_nacimiento_com',
         'reempadronamiento_com',
         'estado_com',
-        'id_usu' // 👈 UNICO CAMBIO: Permite que el ID de Usufructo se incluya en el UPDATE
+        'id_usu'
       ];
 
       const asignaciones = [];
@@ -94,30 +94,56 @@ export const comuneroModel = {
           valores
         );
       }
+      
+      // ─────────────────────────────────────────────────────────────────
+      // 🟢 3. PROCESAR CÓNYUGE
+      // ─────────────────────────────────────────────────────────────────
+      // Primero siempre se limpia el cónyuge asignado al comunero
+      await connection.query('DELETE FROM conyuges WHERE dni_com = ?', [dni_com]);
 
-      // 3. Procesar CÓNYUGE
-      // 3. Procesar CÓNYUGE
-      if (conyuge && (conyuge.dni || conyuge.dni_con || conyuge.dni_conyuge)) {
-        const dniConyugeVal = conyuge.dni || conyuge.dni_con || conyuge.dni_conyuge;
-        const nombresVal = conyuge.nombre || conyuge.nombres || conyuge.nombres_con || '';
-        const apPaternoVal = conyuge.ap_paterno || conyuge.ap_paterno_con || '';
-        const apMaternoVal = conyuge.ap_materno || conyuge.ap_materno_con || '';
-        const celularVal = conyuge.celular || conyuge.celular_con || '';
+      const dniConyugeVal = conyuge.dni_con || conyuge.dni || conyuge.dni_conyuge || '';
 
-        // Eliminamos el cónyuge anterior vinculado a este comunero
-        await connection.query('DELETE FROM conyuges WHERE dni_com = ?', [dni_com]);
+      // Si ingresaron al menos el DNI o el nombre del cónyuge, insertamos
+      if (dniConyugeVal || conyuge.nombres_con || conyuge.nombre) {
+        const nombresVal = conyuge.nombres_con || conyuge.nombres || conyuge.nombre || '';
+        const apPaternoVal = conyuge.ap_paterno_con || conyuge.ap_paterno || '';
+        const apMaternoVal = conyuge.ap_materno_con || conyuge.ap_materno || '';
+        const celularVal = conyuge.celular_con || conyuge.celular || '';
 
-        // Insertamos los datos frescos
+        let fechaNacVal = conyuge.fecha_nac_con || conyuge.fecha_nac || null;
+        if (typeof fechaNacVal === 'string' && fechaNacVal.includes('T')) {
+          fechaNacVal = fechaNacVal.split('T')[0];
+        }
+        if (!fechaNacVal || fechaNacVal.trim() === '') fechaNacVal = null;
+
+        const lugarNacVal = conyuge.lugar_nac_con || conyuge.lugar_nac || null;
+        const estCivilVal = conyuge.est_civil_con || conyuge.est_civil || null;
+        const gradoVal = conyuge.grado_con || conyuge.grado || null;
+
         await connection.query(`
-          INSERT INTO conyuges (dni_com, dni_con, nombres_con, ap_paterno_con, ap_materno_con, celular_con)
-          VALUES (?, ?, ?, ?, ?, ?)
+          INSERT INTO conyuges (
+            dni_com, 
+            dni_con, 
+            nombres_con, 
+            ap_paterno_con, 
+            ap_materno_con, 
+            celular_con,
+            fecha_nac_con,
+            lugar_nac_con,
+            est_civil_con,
+            grado_con
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [
           dni_com,
           dniConyugeVal,
           nombresVal,
           apPaternoVal,
           apMaternoVal,
-          celularVal
+          celularVal,
+          fechaNacVal,
+          lugarNacVal,
+          estCivilVal,
+          gradoVal
         ]);
       }
 
@@ -169,14 +195,11 @@ export const comuneroModel = {
       }
 
       // 6. Procesar ANTEPASADOS
-      // 6. Procesar ANTEPASADOS
       if (Array.isArray(antepasados) && antepasados.length > 0) {
-        // Eliminamos antepasados anteriores para evitar duplicados
         await connection.query('DELETE FROM antepasados WHERE dni_com = ?', [dni_com]);
 
         const valoresAntepasados = antepasados.map(ant => {
           const apellidos = ant.apellidos_ant || ant.apellidos || '';
-          // Agregamos ant.nombre para mapear lo que envía el frontend
           const nombres = ant.nombres_ant || ant.nombres || ant.nombre || ''; 
           const tipo = ant.tipo_ant || ant.tipo || ant.parentesco || '';
           const vive = ant.vive_ant !== undefined ? ant.vive_ant : (ant.vive !== undefined ? ant.vive : 1);
@@ -184,13 +207,12 @@ export const comuneroModel = {
           return [apellidos, nombres, tipo, vive, dni_com];
         });
 
-        // Filtramos registros vacíos
         const antepasadosValidos = valoresAntepasados.filter(a => a[0] !== '' || a[1] !== '');
 
         if (antepasadosValidos.length > 0) {
           await connection.query(
             'INSERT INTO antepasados (apellidos_ant, nombres_ant, tipo_ant, vive_ant, dni_com) VALUES ?',
-            [antepasadosValidos] // Matriz envuelta correctamente
+            [antepasadosValidos]
           );
         }
       }

@@ -25,14 +25,16 @@ export const crearComuneroModelo = async (datos) => {
       estado_com,
       id_us,
       
-      // Datos provenientes de los Tabs (pestañas)
       datos_conyuge,
       lista_hijos,
       lista_cargos,
       lista_antepasados
     } = datos;
 
-    // 1. Insertar Comunero en la tabla principal
+    // Unificamos el ID de usuario por si viene como id_us o id_usu de la petición
+    const idUsuarioFinal = (id_us || id_usu) && !isNaN(id_us || id_usu) ? parseInt(id_us || id_usu, 10) : null;
+
+    // 1. Insertar Comunero en comuneros2026
     const queryComunero = `
       INSERT INTO comuneros2026 (
         num_carne_com, condicion_com, dni_com, ap_paterno_com,
@@ -57,40 +59,42 @@ export const crearComuneroModelo = async (datos) => {
       est_civil_com ?? null,
       g_instruccion_com ?? null,
       celular_com ?? null,
-      id_usu ? Number(id_usu) : null,
+      idUsuarioFinal, // Usamos la variable unificada
       estado_com !== undefined ? Number(estado_com) : 1
     ];
 
     const [resultadoComunero] = await connection.execute(queryComunero, valuesComunero);
 
-    // -------------------------------------------------------------
-    // 2. TAB CÓNYUGE: Insertar si existen datos del cónyuge
-    // -------------------------------------------------------------
-    if (datos_conyuge && (datos_conyuge.dni || datos_conyuge.nombre)) {
+    // 2. Insertar Cónyuge
+    if (datos_conyuge && (datos_conyuge.dni || datos_conyuge.dni_con || datos_conyuge.nombre || datos_conyuge.nombres_con)) {
       const queryConyuge = `
         INSERT INTO conyuges (
-          dni_com, dni_con, nombres_con, ap_paterno_con, ap_materno_con, celular_con
-        ) VALUES (?, ?, ?, ?, ?, ?)
+          dni_com, dni_con, nombres_con, ap_paterno_con, ap_materno_con, 
+          celular_con, fecha_nac_con, lugar_nac_con, est_civil_con, grado_con
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
+      
       const valuesConyuge = [
         dni_com,
-        datos_conyuge.dni || datos_conyuge.dni_con || null,
-        datos_conyuge.nombre || datos_conyuge.nombres || datos_conyuge.nombres_con || null,
-        datos_conyuge.ap_paterno || datos_conyuge.ap_paterno_con || null,
-        datos_conyuge.ap_materno || datos_conyuge.ap_materno_con || null,
-        datos_conyuge.celular || datos_conyuge.celular_con || null
+        datos_conyuge.dni_con || datos_conyuge.dni || null,
+        datos_conyuge.nombres_con || datos_conyuge.nombre || datos_conyuge.nombres || null,
+        datos_conyuge.ap_paterno_con || datos_conyuge.ap_paterno || null,
+        datos_conyuge.ap_materno_con || datos_conyuge.ap_materno || null,
+        datos_conyuge.celular_con || datos_conyuge.celular || null,
+        datos_conyuge.fecha_nac_con || datos_conyuge.fecha_nac || null,
+        datos_conyuge.lugar_nac_con || datos_conyuge.lugar_nac || null,
+        datos_conyuge.est_civil_con || datos_conyuge.est_civil || null,
+        datos_conyuge.grado_con || datos_conyuge.grado || null
       ];
+
       await connection.execute(queryConyuge, valuesConyuge);
     }
 
-    // -------------------------------------------------------------
-    // 3. TAB HIJOS: Iterar e insertar cada hijo
-    // -------------------------------------------------------------
+    // 3. Insertar Hijos
     if (Array.isArray(lista_hijos) && lista_hijos.length > 0) {
       const queryHijos = `
-        INSERT INTO hijos (
-          dni_com, dni_hijo, nombres_hijo, apellidos_hijo, fecha_nac_hijo
-        ) VALUES (?, ?, ?, ?, ?)
+        INSERT INTO hijos (dni_com, dni_hijo, nombres_hijo, apellidos_hijo, fecha_nac_hijo) 
+        VALUES (?, ?, ?, ?, ?)
       `;
       for (const hijo of lista_hijos) {
         if (hijo.nombre || hijo.dni || hijo.apellidos) {
@@ -105,14 +109,10 @@ export const crearComuneroModelo = async (datos) => {
       }
     }
 
-    // -------------------------------------------------------------
-    // 4. TAB CARGOS: Iterar e insertar cada cargo
-    // -------------------------------------------------------------
+    // 4. Insertar Cargos
     if (Array.isArray(lista_cargos) && lista_cargos.length > 0) {
       const queryCargos = `
-        INSERT INTO cargos (
-          dni_com, anio_cargo, nombre_cargo
-        ) VALUES (?, ?, ?)
+        INSERT INTO cargos (dni_com, anio_cargo, nombre_cargo) VALUES (?, ?, ?)
       `;
       for (const cargo of lista_cargos) {
         if (cargo.cargo || cargo.anio) {
@@ -125,14 +125,11 @@ export const crearComuneroModelo = async (datos) => {
       }
     }
 
-    // -------------------------------------------------------------
-    // 5. TAB ANTEPASADOS: Iterar e insertar cada antepasado
-    // -------------------------------------------------------------
+    // 5. Insertar Antepasados
     if (Array.isArray(lista_antepasados) && lista_antepasados.length > 0) {
       const queryAntepasados = `
-        INSERT INTO antepasados (
-          dni_com, tipo_ant, vive_ant, nombres_ant, apellidos_ant
-        ) VALUES (?, ?, ?, ?, ?)
+        INSERT INTO antepasados (dni_com, tipo_ant, vive_ant, nombres_ant, apellidos_ant) 
+        VALUES (?, ?, ?, ?, ?)
       `;
       for (const ante of lista_antepasados) {
         if (ante.nombre || ante.tipo) {
@@ -147,10 +144,8 @@ export const crearComuneroModelo = async (datos) => {
       }
     }
 
-    // -------------------------------------------------------------
     // 6. HISTORIAL DE CAMBIOS
-    // -------------------------------------------------------------
-    if (id_us) {
+    try {
       const queryHistorial = `
         INSERT INTO historial_cambios (
           dni_com, 
@@ -168,7 +163,7 @@ export const crearComuneroModelo = async (datos) => {
         ap_materno_com,
         num_carne_com,
         condicion_com,
-        id_usu,
+        id_usu: idUsuarioFinal,
         estado_com,
         datos_conyuge,
         lista_hijos,
@@ -178,19 +173,20 @@ export const crearComuneroModelo = async (datos) => {
 
       await connection.execute(queryHistorial, [
         dni_com,
-        'CREAR',
-        null,
+        'CREAR_COMUNERO',
+        JSON.stringify({}),
         JSON.stringify(datosNuevosGuardados),
-        Number(id_us)
+        idUsuarioFinal // Aquí ya se asegura de insertar el ID correcto en la BD
       ]);
+    } catch (errHistorial) {
+      console.error("Error guardando en historial_cambios:", errHistorial.message);
+      throw errHistorial;
     }
 
-    // Confirmar la transacción completa
     await connection.commit();
     return resultadoComunero;
 
   } catch (error) {
-    // Si algo falla, revertimos todas las inserciones
     await connection.rollback();
     throw error;
   } finally {

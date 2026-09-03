@@ -17,9 +17,27 @@ export const obtenerDatosComuneroPorDNI = async (dni) => {
                 ) 
          FROM hijos WHERE dni_com = c.dni_com) AS lista_hijos,
          
-        -- 2. Cónyuge
-        (SELECT JSON_OBJECT('nombre', nombres_con, 'ap_paterno', ap_paterno_con, 'ap_materno', ap_materno_con, 'dni', dni_con, 'celular', celular_con) 
-         FROM conyuges WHERE dni_com = c.dni_com LIMIT 1) AS datos_conyuge,
+       -- 2. Cónyuge (incluyendo todos los campos)
+          (SELECT JSON_OBJECT(
+              'dni', dni_con,
+              'dni_con', dni_con,
+              'nombre', nombres_con,
+              'nombres_con', nombres_con,
+              'ap_paterno', ap_paterno_con,
+              'ap_paterno_con', ap_paterno_con,
+              'ap_materno', ap_materno_con,
+              'ap_materno_con', ap_materno_con,
+              'celular', celular_con,
+              'celular_con', celular_con,
+              'fecha_nac', fecha_nac_con,
+              'fecha_nac_con', fecha_nac_con,
+              'lugar_nac', lugar_nac_con,
+              'lugar_nac_con', lugar_nac_con,
+              'est_civil', est_civil_con,
+              'est_civil_con', est_civil_con,
+              'grado', grado_con,
+              'grado_con', grado_con
+          ) FROM conyuges WHERE dni_com = c.dni_com LIMIT 1) AS datos_conyuge,
          
         -- 3. Cargos desempeñados
         (SELECT JSON_ARRAYAGG(

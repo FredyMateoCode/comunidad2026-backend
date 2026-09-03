@@ -5,14 +5,14 @@ import { crearComuneroModelo } from '../modelos/crearComuneroModelo.js';
 
 export const crearComuneroControlador = async (req, res) => {
   try {
-    console.log("📥 Body recibido:", req.body);
-    if (req.file) {
-      console.log("📸 Archivo/Foto recibida:", req.file.originalname);
-    }
-
     const b = req.body;
 
-    // Helper para obtener valores probando distintas variantes
+    // --- LOGS DE DEPURACIÓN PARA CAZAR EL ID FANTASMA ---
+    console.log("========================================");
+    console.log("PETICIÓN RECIBIDA EN CONTROLADOR:");
+    console.log("req.body completo:", b);
+    console.log("----------------------------------------");
+
     const obtenerCampo = (...claves) => {
       for (const clave of claves) {
         if (b[clave] !== undefined && b[clave] !== 'undefined' && b[clave] !== 'null' && b[clave] !== '') {
@@ -22,7 +22,6 @@ export const crearComuneroControlador = async (req, res) => {
       return null;
     };
 
-    // Helper seguro para parsear los JSON de las pestañas
     const parsearJSON = (clave, valorPorDefecto) => {
       const valor = b[clave];
       if (!valor || valor === 'undefined' || valor === 'null') return valorPorDefecto;
@@ -30,53 +29,39 @@ export const crearComuneroControlador = async (req, res) => {
       try {
         return JSON.parse(valor);
       } catch (err) {
-        console.warn(`Error parseando JSON de ${clave}:`, err.message);
         return valorPorDefecto;
       }
     };
 
-    // Extraer DNI antes para renombrar la foto correctamente
     const dniComunero = obtenerCampo('dni_com', 'dni', 'dniCom');
 
-    // ─────────────────────────────────────────────────────────────────
-    // 🟢 GESTIÓN DINÁMICA DE FOTO SEGÚN ENTORNO
-    // ─────────────────────────────────────────────────────────────────
     if (req.file && dniComunero) {
       const nombreFoto = `${dniComunero}.jpg`;
       const esProduccion = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
 
       if (esProduccion) {
-        // PRODUCCIÓN (Render -> Supabase Storage)
-        console.log(`☁️ Subiendo foto ${nombreFoto} a Supabase...`);
-
-        const { error: errorSupabase } = await supabase.storage
+        await supabase.storage
           .from('comunidad')
           .upload(nombreFoto, req.file.buffer, {
             contentType: req.file.mimetype || 'image/jpeg',
-            upsert: true // Reemplaza la foto si ya existe
+            upsert: true
           });
-
-        if (errorSupabase) {
-          console.error("❌ Error al subir foto a Supabase:", errorSupabase.message);
-        } else {
-          console.log(`✅ Foto ${nombreFoto} subida a Supabase exitosamente.`);
-        }
       } else {
-        // DESARROLLO (Local -> Carpeta de Assets)
         try {
           const rutaDestino = path.join(process.cwd(), '../frontend/src/assets/imagenes/fotos', nombreFoto);
-          
           fs.writeFileSync(rutaDestino, req.file.buffer);
-          console.log(`✅ Foto ${nombreFoto} guardada localmente en assets.`);
         } catch (errLocal) {
-          console.error("⚠️ Error al guardar foto local:", errLocal.message);
+          console.error("Error al guardar foto local:", errLocal.message);
         }
       }
     }
-    // ─────────────────────────────────────────────────────────────────
+
+    const idUsuarioDetectado = obtenerCampo('id_us', 'id_usuario', 'idUsuario', 'userId', 'id_usu', 'idUsu');
+
+    console.log("ID de usuario detectado por el controlador:", idUsuarioDetectado);
+    console.log("========================================");
 
     const datosPayload = {
-      // Datos Generales
       dni_com: dniComunero,
       nombres_com: obtenerCampo('nombres_com', 'nombres', 'nombresCom'),
       ap_paterno_com: obtenerCampo('ap_paterno_com', 'ap_paterno', 'apPaterno', 'paterno'),
@@ -90,25 +75,21 @@ export const crearComuneroControlador = async (req, res) => {
       lugar_nacimiento_com: obtenerCampo('lugar_nacimiento_com', 'lugar_nacimiento', 'lugarNacimiento'),
       
       est_civil_com: obtenerCampo('est_civil_com', 'estado_civil_com', 'est_civil', 'estadoCivil', 'estado_civil'),
-      
       g_instruccion_com: obtenerCampo('g_instruccion_com', 'g_instruccion', 'gradoInstruccion', 'grado_instruccion'),
       celular_com: obtenerCampo('celular_com', 'celular', 'telefono'),
-      id_usu: obtenerCampo('id_usu', 'id_cas', 'id_caserio', 'caserioId', 'idUsu'),
-      id_cas: obtenerCampo('id_cas', 'id_caserio'),
+      
+      id_usu: idUsuarioDetectado,
+      id_cas: obtenerCampo('id_cas', 'id_caserio', 'caserioId'),
       estado_com: obtenerCampo('estado_com', 'estado') ?? 1,
-      id_us: obtenerCampo('id_us', 'id_usuario', 'idUsuario', 'userId'),
+      id_us: idUsuarioDetectado,
 
-      // Parseo y captura de las pestañas (Tabs)
       datos_conyuge: parsearJSON('datos_conyuge', {}),
       lista_hijos: parsearJSON('lista_hijos', []),
       lista_cargos: parsearJSON('lista_cargos', []),
       lista_antepasados: parsearJSON('lista_antepasados', [])
     };
 
-    // Limpiamos la propiedad foto ya que no existe esa columna en MySQL
     delete datosPayload.foto;
-
-    console.log("📦 Payload completo y parseado a enviar a la BD:", datosPayload);
 
     await crearComuneroModelo(datosPayload);
 
