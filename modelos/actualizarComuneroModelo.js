@@ -2,6 +2,7 @@ import pool from '../configuracion/conexion.js';
 
 export const comuneroModel = {
   actualizarComunero: async (datos) => {
+    console.log("📥 LO QUE RECIBE EL MODELO:", datos.ap_paterno_com);
     const {
       dni_com,
       id_us,
@@ -65,7 +66,7 @@ export const comuneroModel = {
       ];
 
       const asignaciones = [];
-      const valores = [];
+      const valoresCrudos = [];
       const datosNuevosObj = {};
 
       Object.keys(camposComunero).forEach((key) => {
@@ -76,19 +77,33 @@ export const comuneroModel = {
         ) {
           let valor = camposComunero[key];
 
-          if (typeof valor === 'string' && valor.includes('T') && valor.includes('Z')) {
+          if (key.includes('ap_')) {
+            console.log(`🚨 [${key}] Tipo: ${typeof valor} | Valor: "${valor}" | Longitud: ${String(valor).length}`);
+          }
+
+          // Corrección: Validar estrictamente formato de fecha ISO (ej: 2026-09-26T...) en lugar de buscar letras sueltas
+          if (typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(valor)) {
             valor = valor.split('T')[0];
           }
 
           asignaciones.push(`${key} = ?`);
-          valores.push(valor);
+          valoresCrudos.push(valor);
           datosNuevosObj[key] = valor;
         }
       });
 
+      // Creamos el array final copiando explícitamente para bloquear cualquier mutación externa
+      const valores = [...valoresCrudos];
+      console.log("🔥 APELLIDO ANTES DE MYSQL:", valores[2]);
+      console.log("🔥 SEGUNDO APELLIDO ANTES DE MYSQL:", valores[3]);
+
       // Ejecutar UPDATE en comuneros2026
       if (asignaciones.length > 0) {
         valores.push(dni_com);
+
+        console.log("SQL A EJECUTAR:", `UPDATE comuneros2026 SET ${asignaciones.join(', ')} WHERE dni_com = ?`);
+        console.log("VALORES FINALES AISLADOS PARA MYSQL:", valores);
+
         await connection.query(
           `UPDATE comuneros2026 SET ${asignaciones.join(', ')} WHERE dni_com = ?`,
           valores
@@ -98,12 +113,10 @@ export const comuneroModel = {
       // ─────────────────────────────────────────────────────────────────
       // 🟢 3. PROCESAR CÓNYUGE
       // ─────────────────────────────────────────────────────────────────
-      // Primero siempre se limpia el cónyuge asignado al comunero
       await connection.query('DELETE FROM conyuges WHERE dni_com = ?', [dni_com]);
 
       const dniConyugeVal = conyuge.dni_con || conyuge.dni || conyuge.dni_conyuge || '';
 
-      // Si ingresaron al menos el DNI o el nombre del cónyuge, insertamos
       if (dniConyugeVal || conyuge.nombres_con || conyuge.nombre) {
         const nombresVal = conyuge.nombres_con || conyuge.nombres || conyuge.nombre || '';
         const apPaternoVal = conyuge.ap_paterno_con || conyuge.ap_paterno || '';
@@ -111,10 +124,10 @@ export const comuneroModel = {
         const celularVal = conyuge.celular_con || conyuge.celular || '';
 
         let fechaNacVal = conyuge.fecha_nac_con || conyuge.fecha_nac || null;
-        if (typeof fechaNacVal === 'string' && fechaNacVal.includes('T')) {
+        if (typeof fechaNacVal === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(fechaNacVal)) {
           fechaNacVal = fechaNacVal.split('T')[0];
         }
-        if (!fechaNacVal || fechaNacVal.trim() === '') fechaNacVal = null;
+        if (!fechaNacVal || String(fechaNacVal).trim() === '') fechaNacVal = null;
 
         const lugarNacVal = conyuge.lugar_nac_con || conyuge.lugar_nac || null;
         const estCivilVal = conyuge.est_civil_con || conyuge.est_civil || null;
@@ -153,7 +166,7 @@ export const comuneroModel = {
 
         const valoresHijos = hijos.map(hijo => {
           let fechaHijo = hijo.fecha_nac_hijo || hijo.fecha_nac || hijo.fechanac || null;
-          if (typeof fechaHijo === 'string' && fechaHijo.includes('T')) {
+          if (typeof fechaHijo === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(fechaHijo)) {
             fechaHijo = fechaHijo.split('T')[0];
           }
 

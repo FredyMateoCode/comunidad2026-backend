@@ -5,6 +5,10 @@ import { comuneroModel } from '../modelos/actualizarComuneroModelo.js';
 
 export const actualizarComunero = async (req, res) => {
   try {
+
+    //Ver qué llega desde el frontend:
+    console.log("📥 REQUET BODY RECIBIDO EN BACKEND:", req.body);
+
     const archivoImagen = req.file;
 
     // 1. Capturamos los datos enviados
@@ -72,6 +76,10 @@ export const actualizarComunero = async (req, res) => {
 
     // Limpieza de campos extras antes de pasar a MySQL
     delete datosUnificados.dni_conyuge;
+
+
+    // 🔍 VER QUÉ SE LE ENVÍA EXACTAMENTE AL MODELO:
+    console.log("📤 DATOS ENVIADOS AL MODELO:", datosUnificados);
 
     // 2. Actualización directa de los datos en MySQL
     const comuneroActualizado = await comuneroModel.actualizarComunero(datosUnificados);
