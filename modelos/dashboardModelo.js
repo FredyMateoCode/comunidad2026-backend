@@ -36,6 +36,19 @@ export const obtenerEstadisticasDashboard = async () => {
        GROUP BY u.id_rol, r.nombre_rol;`
     );
 
+    // 5. Total Comuneros por Caserío y Condición (¡Ahora ejecutándose correctamente!)
+    const [comunerosPorCaserio] = await pool.query(
+      `SELECT 
+        c.nombre_cas AS caserio,
+        co.condicion_com,
+        COUNT(co.dni_com) AS total_comuneros
+       FROM comuneros2026 co
+       JOIN usufructos u ON co.id_usu = u.id_usu
+       JOIN caserios c ON u.id_cas = c.id_cas
+       GROUP BY c.nombre_cas, co.condicion_com
+       ORDER BY c.nombre_cas, co.condicion_com;`
+    );
+
     return {
       kpis: {
         totalComuneros: kpisComuneros.totalComuneros || 0,
@@ -45,6 +58,7 @@ export const obtenerEstadisticasDashboard = async () => {
       },
       comunerosPorCondicion,
       usuariosPorRol,
+      comunerosPorCaserio, // <--- Añadido aquí para que viaje al frontend
     };
   } catch (error) {
     console.error("Error en el modelo del Dashboard", error);

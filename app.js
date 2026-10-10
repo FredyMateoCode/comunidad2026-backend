@@ -31,6 +31,8 @@ import actualizarUsufructosRuta from './rutas/actualizarUsufructoRuta.js';//Ruta
 // 2.2. Rutas Nuevas para su comprobación
 import mostrarHistorialRuta from './rutas/mostrarHistorialRuta.js';//Ruta para mostrar HIstorial.
 
+import verificapeRoutes from './rutas/verificapeRoutes.js';
+
 const app = express(); // Instancia para que el servidor maneje rutas y peticiones HTTP (SERVIDOR).
 // 👈 Coloca esta configuración ANTES de app.use('/api', ...)
 app.use(cors({
@@ -73,6 +75,8 @@ app.use('/api', actualizarUsufructosRuta);//Endpoint para actualizar usufructos 
 
 //4.2. Puntos de acceso enpoints nuevas para su comprobación
 app.use('/api', mostrarHistorialRuta);//Endpoint para mostrar Historial(ej: http://localhost:4000/api/mostrarHIstorial)
+
+app.use('/api/verificape', verificapeRoutes);//Ruta para la obtencion de datos des VerificaPE.com
 
 // Netamente configuración del servidor con puerto dinámico para render y un puerto específico local: (SERVIDOR).
 app.get('/', (req, res) => {
